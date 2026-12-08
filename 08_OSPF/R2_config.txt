@@ -1,0 +1,29 @@
+! Fresh Cisco 2911; copy commands starting at enable.
+! G0/0 connects to the local LAN; G0/1 connects to the other router.
+enable
+configure terminal
+hostname R2
+no ip domain-lookup
+interface GigabitEthernet0/0
+ description LOCAL_LAN
+ ip address 192.168.20.1 255.255.255.0
+ no shutdown
+exit
+interface GigabitEthernet0/1
+ description ROUTER_TO_ROUTER
+ ip address 10.0.0.2 255.255.255.252
+ no shutdown
+exit
+! OSPF is link-state; area0 is used on both sides of this link.
+! network + wildcard selects interfaces; it is not a static route.
+! Passive LAN: advertise subnet, but do not send OSPF Hellos to PCs.
+router ospf 1
+ router-id 2.2.2.2
+ network 192.168.20.0 0.0.0.255 area 0
+ network 10.0.0.0 0.0.0.3 area 0
+ passive-interface GigabitEthernet0/0
+exit
+end
+! Verify using the commands listed in README.md.
+! Save separately: copy running-config startup-config
+! Press Enter at the destination filename prompt.

@@ -1,0 +1,10 @@
+
+Packet 1
+Ethernet: 02:00:00:00:00:01 -> 02:00:00:00:00:02, type=0x0800
+IPv4: 192.0.2.1 -> 192.0.2.2, TTL=64, IHL=20, total=49, protocol=6
+TCP: 40000 -> 5514, seq=1, ACK=1, flags=0x18, header=20, payload=9
+
+Packet 2
+Ethernet: 02:00:00:00:00:01 -> 02:00:00:00:00:02, type=0x0800
+IPv4: 192.0.2.1 -> 192.0.2.2, TTL=64, IHL=20, total=37, protocol=17
+UDP: 40001 -> 5524, length=17, payload=9

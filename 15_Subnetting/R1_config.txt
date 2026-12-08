@@ -1,0 +1,26 @@
+! Experiment 15: three differently sized subnets on one Cisco 2911.
+! Theory: no routing protocol is needed between directly connected networks.
+! These addresses are usable hosts, not subnet or broadcast addresses.
+enable
+configure terminal
+hostname R1
+no ip domain-lookup
+interface GigabitEthernet0/0
+ description LAN_A_50_PCS
+ ip address 192.168.50.1 255.255.255.192
+ no shutdown
+exit
+interface GigabitEthernet0/1
+ description LAN_B_25_PCS
+ ip address 192.168.50.65 255.255.255.224
+ no shutdown
+exit
+interface GigabitEthernet0/2
+ description LAN_C_10_PCS
+ ip address 192.168.50.97 255.255.255.240
+ no shutdown
+exit
+end
+! Verify: show ip interface brief
+! Verify: show ip route connected
+! Save separately: copy running-config startup-config

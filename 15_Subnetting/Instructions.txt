@@ -1,0 +1,154 @@
+================================================================================
+EXPERIMENT 15 - VLSM SUBNETTING AND IP ADDRESSING SCHEMES IN PACKET TRACER
+================================================================================
+
+A. EXPERIMENT DETAILS
+--------------------------------------------------------------------------------
+- Experiment No. & Name : Experiment 15 - Implement Subnetting and Test IP
+                          Addressing Schemes using Packet Tracer
+- Aim                   : Design a Variable Length Subnet Mask (VLSM) addressing
+                          scheme from a base `/24` block for three LANs of
+                          different sizes, configure it on a router + PCs in
+                          Packet Tracer, and verify inter-subnet connectivity.
+- Included Files        :
+  - R1_config.txt (Cisco 2911 router configuration for three subnets on G0/0,
+    G0/1, G0/2)
+
+B. IMPORTANT THEORY
+--------------------------------------------------------------------------------
+1. Subnetting: Dividing a single large IP network into smaller logical sub-
+   networks to reduce broadcast traffic, improve security, and conserve IPs.
+2. FLSM vs VLSM:
+   - FLSM (Fixed Length Subnet Mask): All subnets have the same size/mask
+     (wastes IPs when LAN sizes differ).
+   - VLSM (Variable Length Subnet Mask): Different subnets use different masks
+     tailored to each LAN's host requirement (allocating LARGEST subnet first
+     to avoid overlap).
+3. Core Subnetting Formulas:
+   - Usable hosts formula: `2^h - 2 >= required addresses` (where `h` = host bits;
+     `- 2` reserves Network ID and Broadcast Address).
+   - Prefix length: `CIDR prefix = 32 - h` (e.g., `/26`).
+   - Block size (increment): `2^h` (or `256 - interesting octet of mask`).
+   - First address in block = Network ID; Last address = Broadcast; addresses in
+     between = usable host + gateway IPs.
+4. Worked VLSM Calculation (Base Block: `192.168.50.0/24` for 50, 25, 10 PCs +
+   1 gateway each = 51, 26, 11 addresses needed):
+   - LAN A (50 PCs + 1 GW = 51 needed):
+     Smallest `2^h - 2 >= 51` -> `h = 6` (`2^6 - 2 = 62` usable).
+     Prefix = `32 - 6 = /26`, Mask = `255.255.255.192`, Block size = 64.
+     Range: `.0` to `.63` (Network `.0`, GW `.1`, PC `.2`, Broadcast `.63`).
+   - LAN B (25 PCs + 1 GW = 26 needed):
+     Smallest `2^h - 2 >= 26` -> `h = 5` (`2^5 - 2 = 30` usable).
+     Prefix = `32 - 5 = /27`, Mask = `255.255.255.224`, Block size = 32.
+     Range: `.64` to `.95` (Network `.64`, GW `.65`, PC `.66`, Broadcast `.95`).
+   - LAN C (10 PCs + 1 GW = 11 needed):
+     Smallest `2^h - 2 >= 11` -> `h = 4` (`2^4 - 2 = 14` usable).
+     Prefix = `32 - 4 = /28`, Mask = `255.255.255.240`, Block size = 16.
+     Range: `.96` to `.111` (Network `.96`, GW `.97`, PC `.98`, Broadcast `.111`).
+   - Remaining unallocated space: `192.168.50.112` to `192.168.50.255`.
+5. Why No Routing Protocol Is Needed Here:
+   - All three subnets connect directly to interfaces `G0/0`, `G0/1`, `G0/2` on
+     the SAME router R1, so R1 installs all three as Directly Connected (`C`)
+     routes automatically.
+
+C. PACKET TRACER TOPOLOGY & ADDRESSING TABLE
+--------------------------------------------------------------------------------
+- Devices: 1 Cisco 2911 Router (R1), 3 Cisco 2960 Switches (S1, S2, S3),
+  3 PCs (PC-A, PC-B, PC-C).
+- Cabling (all Copper Straight-Through):
+  - PC-A <-> S1 <-> R1 GigabitEthernet0/0 (LAN A)
+  - PC-B <-> S2 <-> R1 GigabitEthernet0/1 (LAN B)
+  - PC-C <-> S3 <-> R1 GigabitEthernet0/2 (LAN C)
+  (Note: Cisco 2911 has 3 built-in GigabitEthernet ports: G0/0, G0/1, G0/2.)
+
+Addressing Table (All addresses begin with `192.168.50.`):
+| LAN | Network/Prefix   | Subnet Mask     | Gateway (R1) | PC IP | Broadcast | Usable |
+|-----|------------------|-----------------|--------------|-------|-----------|--------|
+| A   | 192.168.50.0/26  | 255.255.255.192 | .1           | .2    | .63       | 62     |
+| B   | 192.168.50.64/27 | 255.255.255.224 | .65          | .66   | .95       | 30     |
+| C   | 192.168.50.96/28 | 255.255.255.240 | .97          | .98   | .111      | 14     |
+
+D. STEP-BY-STEP EXECUTION INSTRUCTIONS
+--------------------------------------------------------------------------------
+1. Create Cisco 2911 Router R1, three 2960 switches, and three PCs in Packet
+   Tracer and connect them with Copper Straight-Through cables to R1 G0/0, G0/1,
+   and G0/2 respectively.
+2. Open R1 CLI, answer `no` to initial setup dialog if prompted, and paste
+   `R1_config.txt` (from `enable` to `end`; `!` lines are comments).
+3. On each PC (Desktop > IP Configuration > Static), enter its IP, Subnet Mask,
+   and Default Gateway from the table above (e.g., PC-A = `192.168.50.2`,
+   `255.255.255.192`, `192.168.50.1`).
+4. Wait for switch ports to turn green (or click Fast Forward Time).
+5. Verify on R1 CLI:
+   - `show ip interface brief`
+   - `show ip route connected`
+6. Test inter-subnet routing from PC-A Command Prompt:
+   - `ping 192.168.50.66` (PC-B in LAN B)
+   - `ping 192.168.50.98` (PC-C in LAN C)
+7. Save router config: `copy running-config startup-config` (press Enter).
+
+E. EXPECTED VERIFICATION & OUTPUT
+--------------------------------------------------------------------------------
+1. `show ip interface brief` on R1:
+   - `G0/0`: `192.168.50.1`  up/up
+   - `G0/1`: `192.168.50.65` up/up
+   - `G0/2`: `192.168.50.97` up/up
+2. `show ip route connected` on R1:
+   - `C 192.168.50.0/26 is directly connected, GigabitEthernet0/0`
+   - `C 192.168.50.64/27 is directly connected, GigabitEthernet0/1`
+   - `C 192.168.50.96/28 is directly connected, GigabitEthernet0/2`
+3. PC-A `ping 192.168.50.66` and `ping 192.168.50.98`:
+   - Both succeed (first packet may time out for ARP, remaining 3 reply).
+
+F. SIMULATION / WIRESHARK INSTRUCTIONS
+--------------------------------------------------------------------------------
+- Packet Tracer Simulation Mode: Filter `ICMP` and `ARP`, ping from PC-A to
+  PC-B (`192.168.50.66`). Observe that PC-A sends the packet to its gateway
+  MAC (R1 G0/0) because `192.168.50.66` is outside `/26`, and R1 decrements TTL
+  and forwards it out `G0/1` to PC-B.
+
+G. IMPORTANT CVV (VIVA) QUESTIONS AND ANSWERS
+--------------------------------------------------------------------------------
+Q1. What is the difference between FLSM and VLSM?
+A1. FLSM divides a network into equal-sized subnets; VLSM uses different subnet
+    masks per subnet to match host counts and minimize wasted IP addresses.
+Q2. Why must we allocate the largest subnet first in VLSM?
+A2. To keep blocks aligned on power-of-2 boundaries and prevent address overlap.
+Q3. Why do we subtract 2 in `2^h - 2`?
+A3. The first address (all-0 host bits) is the Network ID and the last address
+    (all-1 host bits) is the Broadcast Address; neither can be assigned to a host.
+Q4. What is CIDR notation `/26`, `/27`, `/28` in dotted-decimal?
+A4. `/26 = 255.255.255.192`, `/27 = 255.255.255.224`, `/28 = 255.255.255.240`.
+Q5. Why didn't we configure OSPF or RIP in Experiment 15?
+A5. All three subnets are directly connected to R1 (`C` routes), so R1 already
+    knows how to route between them without any dynamic routing protocol.
+Q6. What happens if you try to assign `192.168.50.64` with mask `/26`?
+A6. `.64` is the Network ID of LAN B (`/27`) and `.63` is the Broadcast of LAN A;
+    Cisco IOS rejects network/broadcast IPs as host interface addresses
+    (`Bad mask`).
+Q7. What is a Default Gateway?
+A7. The router interface IP on the local subnet where hosts send packets bound
+    for remote subnets.
+Q8. How do you verify if two IPs belong to the same subnet?
+A8. Bitwise AND each IP with its subnet mask; if the results match, they are in
+    the same subnet.
+Q9. Why did we reserve `.1`, `.65`, `.97` for the router?
+A9. Conventionally the first usable IP in each subnet is assigned to the default
+    gateway router interface.
+Q10. What happens to the MAC address vs IP address as a packet crosses R1?
+A10. Source/Dest IPs stay PC-A -> PC-B end-to-end, while Layer 2 Source/Dest
+     MAC addresses change at every router hop.
+
+H. COMMON ERRORS AND SOLUTIONS
+--------------------------------------------------------------------------------
+1. `Bad mask /26 for address 192.168.50.0` on Router CLI:
+   - You typed the Network ID (`.0`) or Broadcast (`.63`) instead of a usable
+     host IP (`.1`).
+2. `192.168.50.x overlaps with GigabitEthernet0/0`:
+   - Wrong subnet mask or overlapping subnet block entered on G0/1 or G0/2.
+3. PC-A can ping `192.168.50.1` (its own gateway) but NOT `192.168.50.66`:
+   - Missing or wrong Default Gateway on PC-A or PC-B, or wrong subnet mask on
+     one of the PCs.
+4. Router model has only 2 GigabitEthernet ports (e.g., 1941 instead of 2911):
+   - Use Cisco 2911 (has G0/0, G0/1, G0/2) or add a GigabitEthernet HWIC module.
+================================================================================

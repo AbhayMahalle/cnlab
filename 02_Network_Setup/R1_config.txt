@@ -1,0 +1,16 @@
+! Experiment 02: paste into a fresh Cisco 2911 router CLI.
+! Theory: G0/0 is the gateway for VLAN10's IP subnet.
+! A same-subnet PC-to-PC packet does not need this gateway.
+enable
+configure terminal
+hostname R1
+no ip domain-lookup
+interface GigabitEthernet0/0
+ description TO_S1_FA0_24
+ ip address 192.168.10.1 255.255.255.0
+ no shutdown
+exit
+end
+! Check: show ip interface brief
+! Save separately: copy running-config startup-config
+! Press Enter when asked for the destination filename.

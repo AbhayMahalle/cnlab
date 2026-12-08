@@ -1,0 +1,186 @@
+================================================================================
+EXPERIMENT 02 - NETWORK SETUP, NETWORKING COMMANDS & SWITCH/ROUTER CONFIGURATION
+================================================================================
+
+A. EXPERIMENT DETAILS
+--------------------------------------------------------------------------------
+- Experiment No. & Name : Experiment 02 - Small Wired/Wireless Network Setup,
+                          Hands-on Networking Commands, Switch & Router Config
+- Aim                   :
+  1. Set up a small wired and wireless network (2-4 computers using Switch,
+     Router, Access Point), including LAN cards, cable preparation (RJ-45
+     crimping), AP setup, IP assignment, and ping testing.
+  2. Practice core networking commands (ping, pathping, ipconfig/ifconfig, arp,
+     netstat, nbtstat, nslookup, route, traceroute/tracert, nmap).
+  3. Configure Switch & Router in Cisco Packet Tracer with Switch Port
+     Assignment (VLAN 10).
+- Included Files        :
+  - R1_config.txt (Cisco 2911 router CLI configuration)
+  - S1_config.txt (Cisco 2960 switch CLI configuration)
+  - original_reference_unverified.pkt (preserved original Packet Tracer file;
+    unverified reference - build fresh topology if in doubt)
+
+B. IMPORTANT THEORY
+--------------------------------------------------------------------------------
+1. Network Devices & OSI Layers:
+   - Hub (Layer 1 - Physical): Repeats electrical signals out all other ports;
+     single collision domain and single broadcast domain.
+   - Switch (Layer 2 - Data Link): Forwards frames using MAC address table; each
+     port is a separate collision domain; all ports in same VLAN share one
+     broadcast domain.
+   - Router (Layer 3 - Network): Forwards packets between different IP subnets
+     using routing tables; breaks up broadcast domains.
+   - Access Point / AP (Layer 2): Bridges wireless (IEEE 802.11 Wi-Fi) clients
+     onto a wired Ethernet LAN.
+2. VLAN (Virtual LAN): Logical segmentation of a switch into separate Layer 2
+   broadcast domains. Here, Fa0/1-3 and Fa0/24 are access ports in VLAN 10
+   (`STUDENTS`), and `interface Vlan10` gives S1 a management IP (`192.168.10.3`).
+3. RJ-45 Ethernet Cable Crimping (T568B Standard, Pins 1 to 8):
+   1: White-Orange, 2: Orange, 3: White-Green, 4: Blue,
+   5: White-Blue, 6: Green, 7: White-Brown, 8: Brown.
+   - Straight-through cable: T568B on both ends (PC <-> Switch, Switch <->
+     Router, AP <-> Switch).
+   - Crossover cable: T568A on one end, T568B on the other (traditionally for
+     like-devices: PC <-> PC, Router <-> Router, Switch <-> Switch; modern
+     Auto-MDIX NICs auto-sense).
+   - Crimping steps: Strip jacket -> Arrange pairs (T568B) -> Trim evenly ->
+     Insert into RJ-45 plug -> Crimp with crimping tool -> Test with LAN cable
+     tester.
+4. Key Protocols Behind Commands:
+   - `ping` / `traceroute`: ICMP Echo Request/Reply (tracert/traceroute uses
+     incrementing IP TTL values and ICMP Time Exceeded messages).
+   - `arp`: Maps 32-bit IPv4 address to 48-bit MAC address on the local LAN.
+   - `nslookup`: Queries DNS (UDP/TCP port 53) for domain <-> IP resolution.
+
+C. PACKET TRACER TOPOLOGY & ADDRESSING PLAN (SAME-PC SIMULATION)
+--------------------------------------------------------------------------------
+Note: Physical cables/NIC installation/AP hardware setup require real lab gear.
+Use Cisco Packet Tracer for simulation:
+- Devices: 2 PCs (PC-A, PC-B), 1 Cisco 2960 Switch (S1), 1 Cisco 2911 Router
+  (R1), optional AccessPoint-PT + 2 Laptops (Laptop-C, Laptop-D).
+- Cabling (Copper Straight-Through):
+  - PC-A FastEthernet0       -> S1 Fa0/1
+  - PC-B FastEthernet0       -> S1 Fa0/2
+  - AccessPoint-PT Port 0    -> S1 Fa0/3
+  - R1 GigabitEthernet0/0    -> S1 Fa0/24
+  - Laptop-C / Laptop-D      -> Wireless connection to AccessPoint-PT
+
+Addressing Table (Sample Values - use examiner values if given):
+| Device / Interface | IP Address    | Subnet Mask   | Default Gateway |
+|--------------------|---------------|---------------|-----------------|
+| R1 G0/0            | 192.168.10.1  | 255.255.255.0 | -               |
+| S1 VLAN 10         | 192.168.10.3  | 255.255.255.0 | 192.168.10.1    |
+| PC-A               | 192.168.10.10 | 255.255.255.0 | 192.168.10.1    |
+| PC-B               | 192.168.10.11 | 255.255.255.0 | 192.168.10.1    |
+| Laptop-C (Wi-Fi)   | 192.168.10.12 | 255.255.255.0 | 192.168.10.1    |
+| Laptop-D (Wi-Fi)   | 192.168.10.13 | 255.255.255.0 | 192.168.10.1    |
+
+D. STEP-BY-STEP EXECUTION INSTRUCTIONS
+--------------------------------------------------------------------------------
+Part 1: Cisco Packet Tracer Setup
+1. Build the topology above in Cisco Packet Tracer. (Note: original .pkt is an
+   unverified reference; build a fresh topology if anything looks mismatched.)
+2. To add Wi-Fi to Laptops: Click Laptop > Physical tab > Power OFF switch >
+   drag out wired NIC (`PT-LAPTOP-NM-1CFE`) > drag in `WPC300N` wireless module
+   > Power ON.
+3. Configure AccessPoint-PT: Config > Port 1 > SSID = `CN_LAB` (optional WPA2-PSK
+   passphrase). Connect Laptop-C/D via Desktop > PC Wireless > Connect > `CN_LAB`.
+4. Configure PC & Laptop IPs: Desktop > IP Configuration > Static -> enter IP,
+   Subnet Mask, and Default Gateway from the table above.
+5. Configure R1: Open R1 CLI, type `no` if asked for initial configuration dialog,
+   then paste commands from `R1_config.txt` (from `enable` to `end`; `!` lines
+   are comments). Save: `copy running-config startup-config` (press Enter).
+6. Configure S1: Open S1 CLI, paste commands from `S1_config.txt` (creates VLAN
+   10 `STUDENTS`, assigns Fa0/1-3 & Fa0/24 as access ports in VLAN 10, sets
+   management IP `192.168.10.3`, default gateway `192.168.10.1`). Save:
+   `copy running-config startup-config` (press Enter).
+7. Wait for switch STP port lights to turn green (or click Fast Forward Time).
+
+Part 2: Hands-on Terminal Commands (VS Code / OS Terminal)
+Replace HOST, NAME, DOMAIN, LAB_SUBNET with actual lab values:
+| Purpose             | Windows Command      | Linux / Ubuntu Command       |
+|---------------------|----------------------|------------------------------|
+| Connectivity test   | ping 127.0.0.1       | ping -c 4 127.0.0.1          |
+| Path & packet loss  | pathping HOST        | mtr -r -c 5 HOST             |
+| IP configuration    | ipconfig /all        | ip addr   (or ifconfig)      |
+| ARP cache table     | arp -a               | ip neigh  (or arp -a)        |
+| Open sockets/ports  | netstat -an          | ss -tun   (or netstat -an)   |
+| NetBIOS name table  | nbtstat -n           | nmblookup NAME               |
+| DNS query           | nslookup DOMAIN      | nslookup DOMAIN              |
+| Routing table       | route print          | ip route  (or route -n)      |
+| Hop-by-hop path     | tracert HOST         | traceroute HOST              |
+| Authorized scan     | nmap -sn LAB_SUBNET  | nmap -sn LAB_SUBNET          |
+Note: Only run `nmap` on your own authorized lab subnet. Some tools (`mtr`,
+`nmap`, `ifconfig`) may require optional installation.
+
+E. EXPECTED VERIFICATION & OUTPUT
+--------------------------------------------------------------------------------
+1. Packet Tracer PCs (Desktop > Command Prompt):
+   - On PC-A: `ping 192.168.10.11` -> 4 replies (`Reply from 192.168.10.11: bytes=32 time<1ms TTL=128`, 0% loss).
+   - On PC-A: `ping 192.168.10.1` -> Reply from R1 gateway.
+   - On Laptop-C: `ping 192.168.10.10` -> Reply from wired PC-A across AP + S1.
+   (Note: First ping packet may say `Request timed out` due to ARP resolution.)
+2. Switch S1 CLI:
+   - `show vlan brief` -> Shows VLAN 10 (`STUDENTS`), status `active`, ports
+     `Fa0/1, Fa0/2, Fa0/3, Fa0/24`.
+   - `show mac address-table` -> Lists learned MAC addresses of PCs/R1 on VLAN 10.
+3. Router R1 CLI:
+   - `show ip interface brief` -> `GigabitEthernet0/0` IP `192.168.10.1`,
+     Status `up`, Protocol `up`.
+
+F. WIRESHARK / SIMULATION INSTRUCTIONS
+--------------------------------------------------------------------------------
+- In Packet Tracer: Switch to Simulation Mode, edit filters to ICMP & ARP,
+  ping from PC-A to PC-B, and click Capture/Forward to watch ARP Broadcast ->
+  ARP Reply -> ICMP Echo Request -> Echo Reply.
+- On Real PC (Wireshark): Select active Ethernet/Wi-Fi adapter (or Loopback for
+  `127.0.0.1`), start capture, run `ping <target>` in terminal, filter with
+  `icmp || arp` to observe ICMP type 8 (Request) / type 0 (Reply) and ARP.
+
+G. IMPORTANT CVV (VIVA) QUESTIONS AND ANSWERS
+--------------------------------------------------------------------------------
+Q1. What is the difference between a Hub, a Switch, and a Router?
+A1. Hub broadcasts on Layer 1; Switch forwards via MAC table on Layer 2;
+    Router routes packets across subnets via IP on Layer 3.
+Q2. What is the color code of T568B straight-through cable?
+A2. White-Orange, Orange, White-Green, Blue, White-Blue, Green, White-Brown,
+    Brown on both ends.
+Q3. When is a crossover cable used?
+A3. To connect similar devices (PC-PC, Switch-Switch, Router-Router) when
+    Auto-MDIX is unavailable (T568A on one end, T568B on the other).
+Q4. Why do we assign an IP address to `interface Vlan10` on Switch S1?
+A4. For remote management (Telnet/SSH/ping) of the switch; a Layer 2 switch
+    does not need an IP just to switch frames.
+Q5. What does `no shutdown` do on a Cisco interface?
+A5. Administratively enables the interface (router ports are shut down by
+    default).
+Q6. What protocol does `ping` use?
+A6. ICMP (Internet Control Message Protocol) Echo Request and Echo Reply.
+Q7. How does `tracert`/`traceroute` discover each hop?
+A7. It sends packets with TTL = 1, 2, 3...; each router decrements TTL to 0
+    and sends back an ICMP Time Exceeded message.
+Q8. What does `arp -a` show?
+A8. The local ARP cache mapping IPv4 addresses to MAC (hardware) addresses.
+Q9. Why does the first ping in Packet Tracer often time out?
+A9. Because ARP must first broadcast to resolve the destination IP to a MAC
+    address before sending the ICMP packet.
+Q10. Why does `R1_config.txt` include `no ip domain-lookup`?
+A10. Prevents Cisco IOS from wasting time trying to DNS-resolve mistyped CLI
+     commands.
+
+H. COMMON ERRORS AND SOLUTIONS
+--------------------------------------------------------------------------------
+1. Red link triangles on Router R1 G0/0:
+   - You forgot `no shutdown` on `GigabitEthernet0/0`.
+2. Switch link lights amber (orange) for 30 seconds:
+   - Spanning Tree Protocol (STP) listening/learning delay. Wait 30s or click
+     Fast Forward Time in Packet Tracer.
+3. PCs in VLAN 10 cannot ping each other:
+   - Check that all PC ports (`Fa0/1`, `Fa0/2`, `Fa0/3`) are assigned to
+     `vlan 10` (`show vlan brief`) and PCs share the same `192.168.10.0/24` mask.
+4. Wireless Laptop cannot connect to AP:
+   - Verify wireless module (`WPC300N`) replaced the wired NIC and SSID matches.
+5. `nmap` / `mtr` / `ifconfig` command not found:
+   - Use Windows equivalents (`ipconfig /all`, `pathping`, `tracert`) or install
+     the missing Linux package / Nmap tool.
+================================================================================

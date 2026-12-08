@@ -1,0 +1,162 @@
+================================================================================
+EXPERIMENT 08 - DYNAMIC ROUTING DEPLOYMENT VIA SINGLE-AREA OSPFv2
+================================================================================
+
+A. EXPERIMENT DETAILS
+--------------------------------------------------------------------------------
+- Experiment No. & Name : Experiment 08 - Dynamic Routing via Single-Area OSPFv2
+- Aim                   : Configure and verify single-area OSPFv2 dynamic
+                          routing between two routers connecting two separate
+                          LAN subnets in Cisco Packet Tracer.
+- Included Files        :
+  - R1_config.txt (Router R1 interface + OSPFv2 Area 0 configuration)
+  - R2_config.txt (Router R2 interface + OSPFv2 Area 0 configuration)
+  - original_reference_unverified.pkt (preserved unverified Packet Tracer file;
+    build a fresh topology separately from RIP if in doubt)
+
+B. IMPORTANT THEORY
+--------------------------------------------------------------------------------
+1. OSPF (Open Shortest Path First): Link-State Interior Gateway Protocol (IGP)
+   that uses Dijkstra's Shortest Path First (SPF) algorithm to compute the
+   lowest-cost loop-free paths.
+2. Relevant OSI Layer: Layer 3 (Network Layer). Runs directly over IP using
+   IP Protocol Number 89 (NOT TCP or UDP).
+3. Key Parameters & Metrics:
+   - Metric: Cost = Reference Bandwidth / Interface Bandwidth (default ref =
+     100 Mbps, so FastEthernet/GigabitEthernet default cost = 1).
+   - Administrative Distance (AD) on Cisco IOS: 110.
+   - Multicast Addresses: `224.0.0.5` (AllSPFRouters), `224.0.0.6` (AllDRouters).
+   - Area 0: Backbone area required in single-area and multi-area OSPF.
+4. OSPF Working Steps:
+   Hello packets -> Neighbor adjacency -> Exchange LSAs (Link-State
+   Advertisements) -> Build identical LSDB (Link-State Database) -> Run Dijkstra
+   SPF -> Populate Routing Table (marked `O`).
+5. Wildcard Mask vs Subnet Mask:
+   - OSPF `network <net> <wildcard> area 0` selects which local interfaces
+     participate in OSPF (it is NOT a static route).
+   - Wildcard mask = `255.255.255.255 - Subnet Mask`:
+     - `/24` (`255.255.255.0`)   -> wildcard `0.0.0.255`
+     - `/30` (`255.255.255.252`) -> wildcard `0.0.0.3`
+   - `passive-interface G0/0`: Advertises the LAN subnet in OSPF without sending
+     unnecessary OSPF Hello packets toward PCs.
+6. OSPF vs RIPv2:
+   - OSPF: Link-state, Dijkstra SPF, metric = Cost, IP proto 89, AD = 110, fast
+     convergence, no 15-hop limit, higher CPU/RAM usage.
+   - RIPv2: Distance-vector, Bellman-Ford, metric = Hop count (max 15), UDP
+     port 520, AD = 120, slower convergence.
+
+C. PACKET TRACER TOPOLOGY & ADDRESSING PLAN
+--------------------------------------------------------------------------------
+Topology: PC-A -- S1 -- R1 -- R2 -- S2 -- PC-B
+- Devices: 2 Cisco 2911 Routers (R1, R2), 2 Cisco 2960 Switches (S1, S2), 2 PCs.
+- Cabling:
+  - PC-A Fa0   -> S1 Fa0/1  (Copper Straight-Through)
+  - S1 Fa0/24  -> R1 G0/0   (Copper Straight-Through)
+  - R1 G0/1    -> R2 G0/1   (Copper Crossover or Automatic connection)
+  - R2 G0/0    -> S2 Fa0/24 (Copper Straight-Through)
+  - S2 Fa0/1   -> PC-B Fa0  (Copper Straight-Through)
+
+Addressing Table (Sample Values - adjust interface names if model differs):
+| Device / Interface | IP Address    | Subnet Mask     | Default Gateway |
+|--------------------|---------------|-----------------|-----------------|
+| R1 G0/0 (LAN A)    | 192.168.10.1  | 255.255.255.0   | -               |
+| R1 G0/1 (WAN link) | 10.0.0.1      | 255.255.255.252 | -               |
+| R2 G0/1 (WAN link) | 10.0.0.2      | 255.255.255.252 | -               |
+| R2 G0/0 (LAN B)    | 192.168.20.1  | 255.255.255.0   | -               |
+| PC-A               | 192.168.10.10 | 255.255.255.0   | 192.168.10.1    |
+| PC-B               | 192.168.20.10 | 255.255.255.0   | 192.168.20.1    |
+
+D. STEP-BY-STEP EXECUTION INSTRUCTIONS
+--------------------------------------------------------------------------------
+1. Build a fresh topology in Cisco Packet Tracer (use separate topologies for
+   OSPF and RIP). Note: `original_reference_unverified.pkt` was not verified
+   in Packet Tracer; build fresh if in doubt.
+2. Assign IP, Subnet Mask, and Default Gateway to PC-A and PC-B via
+   Desktop > IP Configuration.
+3. Open R1 CLI, answer `no` if asked for initial setup dialog, and paste
+   `R1_config.txt` (from `enable` to `end`; `!` lines are comments).
+   Key OSPF commands in `R1_config.txt`:
+     router ospf 1
+      router-id 1.1.1.1
+      network 192.168.10.0 0.0.0.255 area 0
+      network 10.0.0.0 0.0.0.3 area 0
+      passive-interface GigabitEthernet0/0
+4. Open R2 CLI, answer `no` if asked, and paste `R2_config.txt` (`router-id
+   2.2.2.2`, `192.168.20.0 0.0.0.255 area 0`, `10.0.0.0 0.0.0.3 area 0`).
+5. Wait ~10-40 seconds (or click Fast Forward Time) for OSPF adjacency to reach
+   `FULL` state.
+6. Verify on R1 and R2 CLI:
+   - `show ip interface brief`
+   - `show ip ospf neighbor`
+   - `show ip route ospf`
+7. Test end-to-end connectivity from PC-A Command Prompt:
+   - `ping 192.168.20.10`
+   And from PC-B Command Prompt:
+   - `ping 192.168.10.10`
+8. Save router configs: `copy running-config startup-config` (press Enter).
+
+E. EXPECTED VERIFICATION & OUTPUT
+--------------------------------------------------------------------------------
+1. `show ip ospf neighbor` on R1:
+   - Shows Neighbor ID `2.2.2.2`, State `FULL/DR` or `FULL/BDR`, Address
+     `10.0.0.2`, Interface `GigabitEthernet0/1`.
+2. `show ip route ospf` on R1:
+   - `O 192.168.20.0/24 [110/2] via 10.0.0.2, ... GigabitEthernet0/1`
+3. `show ip route ospf` on R2:
+   - `O 192.168.10.0/24 [110/2] via 10.0.0.1, ... GigabitEthernet0/1`
+4. PC-A `ping 192.168.20.10`:
+   - Replies succeed (0% loss after initial ARP).
+
+F. SIMULATION / WIRESHARK INSTRUCTIONS
+--------------------------------------------------------------------------------
+- Packet Tracer Simulation Mode: Enable `OSPF` and `ICMP` in Event List
+  Filters to inspect OSPF Hello packets (`224.0.0.5`), DBD, LSR, LSU (LSA),
+  and LSAck packets exchanged over `10.0.0.1 <-> 10.0.0.2` (IP Protocol 89).
+- In Wireshark (on a real OSPF lab network): Filter with `ospf` to view IPv4
+  protocol field = `89`, OSPF Header (Version 2, Router ID, Area ID `0.0.0.0`),
+  and Hello/LSU payloads.
+
+G. IMPORTANT CVV (VIVA) QUESTIONS AND ANSWERS
+--------------------------------------------------------------------------------
+Q1. What algorithm does OSPF use?
+A1. Dijkstra's Shortest Path First (SPF) algorithm.
+Q2. What is the Administrative Distance and Metric of OSPF?
+A2. Administrative Distance = 110; Metric = Cost (inversely proportional to
+    bandwidth).
+Q3. Which protocol number and multicast addresses does OSPFv2 use?
+A3. IP Protocol 89; multicast `224.0.0.5` (AllSPFRouters) and `224.0.0.6`
+    (AllDRouters).
+Q4. What is Area 0 in OSPF?
+A4. The backbone area; in single-area OSPF all routers/interfaces belong to
+    Area 0.
+Q5. What is the difference between a subnet mask and a wildcard mask?
+A5. In a subnet mask, `1` = network bit; in a wildcard mask, `0` = must match,
+    `1` = don't care (`255.255.255.255 - subnet mask`).
+Q6. Why do we configure `passive-interface GigabitEthernet0/0`?
+A6. So the router still advertises the LAN network `192.168.10.0/24` in OSPF
+    without wasting bandwidth/exposing OSPF Hellos to end PCs.
+Q7. What does the `O` code in `show ip route` mean?
+A7. Route learned dynamically via OSPF (intra-area).
+Q8. What is the purpose of `router-id` in OSPF?
+A8. A 32-bit unique identifier (e.g., `1.1.1.1`) used by OSPF to identify the
+    router in neighbor tables and LSAs.
+Q9. What states does OSPF go through to form an adjacency?
+A9. Down -> Init -> 2-Way -> ExStart -> Exchange -> Loading -> Full.
+Q10. Why did we use `/30` (`255.255.255.252`) for `10.0.0.0`?
+A10. A `/30` subnet provides exactly 2 usable host IPs (`10.0.0.1` and
+     `10.0.0.2`), ideal for a point-to-point router-to-router link.
+
+H. COMMON ERRORS AND SOLUTIONS
+--------------------------------------------------------------------------------
+1. `show ip ospf neighbor` is empty:
+   - Check `no shutdown` on `G0/1`, verify cable type between R1 and R2, verify
+     both `G0/1` interfaces are in `10.0.0.0/30` and both use `area 0`.
+   - Make sure `G0/1` was NOT set as `passive-interface`.
+2. Wrong wildcard mask entered (e.g., `255.255.255.0` instead of `0.0.0.255`):
+   - Re-enter `network 192.168.10.0 0.0.0.255 area 0` and remove wrong entry
+     with `no network ...`.
+3. Pings fail even though `O` route is in routing table:
+   - Check Default Gateway on PC-A (`192.168.10.1`) and PC-B (`192.168.20.1`).
+4. Duplicate Router ID error:
+   - Ensure R1 (`1.1.1.1`) and R2 (`2.2.2.2`) have distinct `router-id` values.
+================================================================================

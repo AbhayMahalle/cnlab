@@ -1,0 +1,30 @@
+! Fresh Cisco 2911; copy commands starting at enable.
+! G0/0 connects to the local LAN; G0/1 connects to the other router.
+enable
+configure terminal
+hostname R2
+no ip domain-lookup
+interface GigabitEthernet0/0
+ description LOCAL_LAN
+ ip address 192.168.20.1 255.255.255.0
+ no shutdown
+exit
+interface GigabitEthernet0/1
+ description ROUTER_TO_ROUTER
+ ip address 10.0.0.2 255.255.255.252
+ no shutdown
+exit
+! RIP is distance-vector; metric is hop count.
+! RIP network statements use the classful network, NOT a wildcard mask.
+! version2 carries subnet masks; no auto-summary retains subnet detail.
+router rip
+ version 2
+ no auto-summary
+ network 192.168.20.0
+ network 10.0.0.0
+ passive-interface GigabitEthernet0/0
+exit
+end
+! Verify using the commands listed in README.md.
+! Save separately: copy running-config startup-config
+! Press Enter at the destination filename prompt.
