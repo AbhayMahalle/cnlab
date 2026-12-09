@@ -33,6 +33,11 @@ public class Peer {
     }
 }
 
+javac Peer.java
+java Peer 5000 localhost 5001
+java Peer 5001 localhost 5000
+
+    
 
 /*
 ================================================================================
