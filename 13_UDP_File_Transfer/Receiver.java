@@ -34,6 +34,9 @@ public class Receiver {
     }
 }
 
+javac Sender.java Receiver.java
+java Receiver 5000 received.mp4
+java Sender localhost 5000 sample.mp4
 
 /*
 ================================================================================
