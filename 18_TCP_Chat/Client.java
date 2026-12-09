@@ -29,7 +29,9 @@ public class Client {
     }
 }
 
-
+javac Client.java Server.java
+java Server 5000
+java Client localhost 5000
 /*
 ================================================================================
 A. EXPERIMENT DETAILS
