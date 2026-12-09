@@ -19,6 +19,9 @@ public class Server {
     }
 }
 
+javac Client.java Server.java
+java Server 5000
+java Client localhost 5000
 
 /*
 ================================================================================
