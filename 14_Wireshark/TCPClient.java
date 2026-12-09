@@ -9,7 +9,13 @@ public class TCPClient {
         }
     }
 }
+javac TCPClient.java TCPServer.java UDPReceiver.java UDPSender.java 
+java TCPServer 5000
+java TCPClient localhost 5000 "Hello from TCP Client"
 
+
+java UDPReceiver 5001
+java UDPSender localhost 5001 "Hello from UDP Sender"
 
 /*
 ================================================================================
