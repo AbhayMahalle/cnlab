@@ -61,6 +61,8 @@ public class PacketAnalysis {
     }
 }
 
+javac PacketAnalysis.java
+java PacketAnalysis sample_ethernet.pcap
 
 /*
 ================================================================================
