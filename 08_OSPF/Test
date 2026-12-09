@@ -1,0 +1,8 @@
+on every router
+show ip ospf neighbor
+
+Go to PC1 → Desktop → Command Prompt:
+ping 192.168.2.10
+
+lso test the reverse direction from PC2:
+ping 192.168.1.10 
