@@ -1,0 +1,6 @@
+On every router
+
+show ip protocols
+show ip route
+show ip interface brief
+show ip route rip
