@@ -21,6 +21,8 @@ public class Sender {
     }
 }
 
+java Receiver 5000 received.mp3
+java Sender localhost 5000 song.mp3
 
 /*
 ================================================================================
