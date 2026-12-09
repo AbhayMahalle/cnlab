@@ -26,6 +26,9 @@ public class Receiver {
     }
 }
 
+javac Sender.java Receiver.java
+java Receiver 5000 received.pdf
+java Sender localhost 5000 sample.pdf
 
 /*
 ================================================================================
